@@ -76,34 +76,4 @@ public class ThreeMFWriter
 
         Console.WriteLine($"3MF文件写入完成");
     }
-
-    /// <summary>
-    /// 添加 custom_gcode_per_layer.xml 的关系
-    /// </summary>
-    private string AddRelationship(string content)
-    {
-        // 检查是否已经包含 custom_gcode_per_layer.xml 的关系
-        const string relationship = "http://schemas.microsoft.com/3dmanufacturing/2013/01/relationships/custom_gcode_per_layer";
-
-        if (content.Contains(relationship))
-        {
-            return content;
-        }
-
-        // 找到最后一个 </Relationship> 标签的位置
-        var lastRelationshipIndex = content.LastIndexOf("</Relationship>");
-        if (lastRelationshipIndex < 0)
-        {
-            return content;
-        }
-
-        // 在最后一个 </Relationship> 后面添加新的关系
-        var newRelationship = $@"
-      <Relationship Target=""/Metadata/custom_gcode_per_layer.xml"" Type=""{relationship}"" />";
-
-        var insertPosition = lastRelationshipIndex + "</Relationship>".Length;
-        content = content.Insert(insertPosition, newRelationship);
-
-        return content;
-    }
 }

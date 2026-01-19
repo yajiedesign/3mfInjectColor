@@ -19,11 +19,6 @@ public class SwapInstructionParser
     );
 
     /// <summary>
-    /// 是否包含起始层指令
-    /// </summary>
-    public bool HasStartInstruction { get; private set; }
-
-    /// <summary>
     /// 解析swap_instructions.txt文件，返回换色指令列表
     /// </summary>
     /// <param name="filePath">swap_instructions.txt文件路径</param>
@@ -59,7 +54,6 @@ public class SwapInstructionParser
                     ColorName = startMatch.Groups["color"].Value.Trim()
                 };
                 instructions.Add(instruction);
-                HasStartInstruction = true;
                 Console.WriteLine($"检测到起始层指令: {instruction.ColorName}");
                 continue;
             }

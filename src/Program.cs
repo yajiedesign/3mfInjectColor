@@ -59,12 +59,8 @@ class Program
             // 4. 分配挤出机ID
             var extruderManager = new ExtruderManager();
 
-            extruderManager.ValidateExtruderCapacity(
-                instructions, colorNameToHexMap, metadata.ProjectSettings);
-
             var assignedInstructions = extruderManager.AssignExtruderIds(
-                instructions, colorNameToHexMap, metadata.ProjectSettings,
-                out int requiredExtruderCount, out bool needColorUpdate);
+                instructions, colorNameToHexMap, metadata.ProjectSettings);
             Console.WriteLine();
 
             // 5. 计算Z高度

@@ -63,11 +63,7 @@ public class ProjectSettingsUpdater
             {
                 multiColors[index] = kvp.Value;
                 Console.WriteLine($"  挤出机 {kvp.Key}: {oldColor} -> {kvp.Value}");
-            }
-            else
-            {
-                Console.WriteLine($"  挤出机 {kvp.Key}: {oldColor} -> {kvp.Value} (仅更新 filament_colour)");
-            }
+            } 
         }
     }
 }
