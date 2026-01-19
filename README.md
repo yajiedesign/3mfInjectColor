@@ -7,7 +7,7 @@
 - 解析 `swap_instructions.txt` 换色指令文件
 - 解析 `materials.csv` 材料映射文件
 - 从 3MF 文件中读取 `project_settings.config` 和层高配置
-- 智能分配挤出机 ID（优先复用相同颜色的现有挤出机）
+- 按顺序分配挤出机 ID（从1开始）
 - 更新 `project_settings.config` 配置文件
 - 生成 `custom_gcode_per_layer.xml`
 - 输出支持多色打印的 3MF 文件
@@ -81,10 +81,11 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 ## 技术特性
 
-- **智能挤出机分配**：自动检测并复用相同颜色的现有挤出机配置
-- **配置同步更新**：安全地扩展所有 `filament_` 数组，保持配置一致性
-- **层高计算**：优先从 `project_settings.config` 读取层高配置，确保计算准确
-- **错误处理**：完善的错误提示和异常处理
+- **顺序挤出机分配**：按颜色出现顺序依次分配挤出机 ID（从1开始）
+- **配置安全更新**：同步更新 `filament_colour` 和 `filament_multi_colour` 数组，保持配置一致性
+- **层高自动计算**：从 `project_settings.config` 读取层高配置，精确计算换色 Z 高度
+- **起始层智能处理**：自动识别起始层颜色，不生成换色指令
+- **中文错误提示**：所有错误信息均为中文，易于理解
 - **最大支持**：支持最多 16 色打印
 
 ## 许可证
