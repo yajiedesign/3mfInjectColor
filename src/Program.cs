@@ -58,8 +58,12 @@ class Program
 
             // 4. 分配挤出机ID
             var extruderManager = new ExtruderManager();
-            var assignedInstructions = extruderManager.AssignExtruderIds(
+            extruderManager.ValidateExtruderCapacity(
                 instructions, colorNameToHexMap, metadata.ProjectSettings);
+
+            var assignedInstructions = extruderManager.AssignExtruderIds(
+                instructions, colorNameToHexMap, metadata.ProjectSettings,
+                out int requiredExtruderCount, out bool needColorUpdate);
             Console.WriteLine();
 
             // 5. 计算Z高度
@@ -91,8 +95,14 @@ class Program
             // 6. 更新配置文件
             var settingsUpdater = new ProjectSettingsUpdater();
             var newExtruderColors = extruderManager.GetNewExtruderColors(assignedInstructions);
-            var maxExtruderId = assignedInstructions.Max(i => i.ExtruderId);
-            settingsUpdater.ExtendFilamentArrays(metadata.ProjectSettings, maxExtruderId, newExtruderColors);
+            if (newExtruderColors.Count > 0)
+            {
+                settingsUpdater.UpdateExtruderColors(metadata.ProjectSettings, newExtruderColors);
+            }
+            else
+            {
+                Console.WriteLine("所有颜色都已匹配现有材料，无需更新配置");
+            }
             Console.WriteLine();
 
             // 7. 生成XML

@@ -8,73 +8,65 @@ namespace ThreeMFInjectColor;
 public class ProjectSettingsUpdater
 {
     /// <summary>
-    /// 扩展filament数组到目标长度
+    /// 更新挤出机颜色配置（不扩展材料数量）
     /// </summary>
     /// <param name="settings">project_settings配置对象</param>
-    /// <param name="targetCount">目标挤出机数量</param>
-    /// <param name="newExtruderColors">新挤出机颜色映射 {extruderId: colorCode}</param>
-    public void ExtendFilamentArrays(JObject settings, int targetCount, Dictionary<int, string> newExtruderColors)
+    /// <param name="extruderColors">挤出机颜色映射 {extruderId: colorCode}</param>
+    public void UpdateExtruderColors(JObject settings, Dictionary<int, string> extruderColors)
     {
-        Console.WriteLine($"扩展挤出机配置到 {targetCount} 个...");
+        Console.WriteLine("更新挤出机颜色配置...");
 
-        // 遍历所有以 filament_ 开头的属性
-        foreach (var property in settings.Properties().ToList())
-        {
-            if (property.Name.StartsWith("filament_") && property.Value is JArray array)
-            {
-                // 仅处理一维数组（简单判断：元素不是数组）
-                if (array.Count > 0 && !(array[0] is JArray))
-                {
-                    ExtendArray(array, targetCount);
-                }
-            }
-        }
+        // 更新颜色数组
+        UpdateColorArrays(settings, extruderColors);
 
-        // 单独修正颜色
-        UpdateColorArrays(settings, newExtruderColors);
-
-        Console.WriteLine($"配置扩展完成");
-    }
-
-    /// <summary>
-    /// 扩展数组到目标长度，复制第一个元素的值
-    /// </summary>
-    private void ExtendArray(JArray array, int targetCount)
-    {
-        if (array.Count >= targetCount)
-        {
-            return;
-        }
-
-        var templateValue = array[0]; // 复制第一个挤出机的设置
-
-        while (array.Count < targetCount)
-        {
-            array.Add(templateValue.DeepClone());
-        }
+        Console.WriteLine($"已更新 {extruderColors.Count} 个挤出机的颜色");
     }
 
     /// <summary>
     /// 更新颜色数组
     /// </summary>
-    private void UpdateColorArrays(JObject settings, Dictionary<int, string> newExtruderColors)
+    private void UpdateColorArrays(JObject settings, Dictionary<int, string> extruderColors)
     {
         var colors = settings["filament_colour"] as JArray;
         var multiColors = settings["filament_multi_colour"] as JArray;
 
-        if (colors == null || multiColors == null)
+        if (colors == null)
         {
             throw new InjectionException("SETTINGS_002",
-                "filament_colour or filament_multi_colour array not found in project_settings.config");
+                "filament_colour array not found in project_settings.config");
         }
 
-        foreach (var kvp in newExtruderColors)
+        if (multiColors == null)
+        {
+            throw new InjectionException("SETTINGS_003",
+                "filament_multi_colour array not found in project_settings.config");
+        }
+
+        Console.WriteLine($"现有材料数量: {colors.Count}");
+
+        foreach (var kvp in extruderColors)
         {
             int index = kvp.Key - 1; // 转换为0-based索引
-            if (index < colors.Count && index < multiColors.Count)
+
+            // 验证索引有效性
+            if (index < 0 || index >= colors.Count)
             {
-                colors[index] = kvp.Value;
+                throw new InjectionException("EXTRUDER_003",
+                    $"Extruder ID {kvp.Key} (index {index}) is out of range. " +
+                    $"Valid range: 1-{colors.Count}");
+            }
+
+            string oldColor = colors[index]?.ToString() ?? "(empty)";
+            colors[index] = kvp.Value;
+
+            if (multiColors.Count > index)
+            {
                 multiColors[index] = kvp.Value;
+                Console.WriteLine($"  挤出机 {kvp.Key}: {oldColor} -> {kvp.Value}");
+            }
+            else
+            {
+                Console.WriteLine($"  挤出机 {kvp.Key}: {oldColor} -> {kvp.Value} (仅更新 filament_colour)");
             }
         }
     }

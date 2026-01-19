@@ -15,11 +15,15 @@ public class ExtruderManager
     /// <param name="instructions">换色指令列表</param>
     /// <param name="colorNameToHexMap">颜色名称到颜色代码的映射表</param>
     /// <param name="settings">project_settings配置对象</param>
+    /// <param name="requiredExtruderCount">输出参数：计算所需的挤出机数量</param>
+    /// <param name="needColorUpdate">输出参数：是否需要更新颜色（用于判断是否需要更新配置）</param>
     /// <returns>分配后的指令列表</returns>
     public List<SwapInstruction> AssignExtruderIds(
         List<SwapInstruction> instructions,
         Dictionary<string, string> colorNameToHexMap,
-        JObject settings)
+        JObject settings,
+        out int requiredExtruderCount,
+        out bool needColorUpdate)
     {
         // 获取现有挤出机颜色配置
         var existingExtruderColors = GetExistingExtruderColors(settings);
@@ -34,12 +38,19 @@ public class ExtruderManager
             }
         }
 
-        int nextNewExtruderId = existingExtruderColors.Count + 1;
-        var newAssignedColors = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        // 2. 创建可用挤出机池子（未使用的现有挤出机）
+        var availableExtruders = new Queue<int>();
+        for (int i = 1; i <= existingExtruderColors.Count; i++)
+        {
+            availableExtruders.Enqueue(i);
+        }
+
+        // 3. 为新颜色分配挤出机的映射
+        var newColorAssignments = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var instruction in instructions)
         {
-            // 2. 查找颜色代码
+            // 4. 查找颜色代码
             if (!colorNameToHexMap.TryGetValue(instruction.ColorName, out string? hexCode))
             {
                 throw new InjectionException("COLOR_001",
@@ -47,42 +58,51 @@ public class ExtruderManager
             }
             instruction.ColorCode = hexCode;
 
-            // 3. 分配 ID
+            // 5. 分配 ID
             if (colorToExtruderMap.TryGetValue(hexCode, out int existingId))
             {
-                // 复用现有挤出机
+                // 复用相同颜色的现有挤出机
                 instruction.ExtruderId = existingId;
             }
-            else if (newAssignedColors.TryGetValue(hexCode, out int assignedId))
+            else if (newColorAssignments.TryGetValue(hexCode, out int assignedId))
             {
-                // 使用已分配的新挤出机
+                // 使用已分配的挤出机（该颜色之前已分配过）
                 instruction.ExtruderId = assignedId;
             }
             else
             {
-                // 分配新的挤出机
-                if (nextNewExtruderId > MaxExtruderCount)
+                // 分配一个可用的挤出机
+                if (availableExtruders.Count == 0)
                 {
                     throw new InjectionException("EXTRUDER_001",
-                        $"Max extruder limit ({MaxExtruderCount}) exceeded. " +
-                        $"Cannot assign extruder {nextNewExtruderId} for color {hexCode}");
+                        $"No available extruders left. Cannot assign extruder for color {hexCode}");
                 }
 
-                instruction.ExtruderId = nextNewExtruderId;
-                newAssignedColors[hexCode] = nextNewExtruderId;
-                nextNewExtruderId++;
+                int nextExtruderId = availableExtruders.Dequeue();
+                instruction.ExtruderId = nextExtruderId;
+                newColorAssignments[hexCode] = nextExtruderId;
             }
         }
 
         Console.WriteLine($"挤出机分配结果:");
-        foreach (var kvp in colorToExtruderMap)
+        foreach (var instruction in instructions.GroupBy(i => i.ExtruderId))
         {
-            Console.WriteLine($"  挤出机 {kvp.Value}: {kvp.Key} (现有)");
+            var firstInst = instruction.First();
+            var colorHex = firstInst.ColorCode;
+            bool isNewColor = newColorAssignments.ContainsKey(colorHex);
+            Console.WriteLine($"  挤出机 {firstInst.ExtruderId}: {colorHex} {(isNewColor ? "(更新颜色)" : "(复用现有)")}");
         }
-        foreach (var kvp in newAssignedColors)
+
+        // 计算使用的挤出机数量
+        var usedExtruders = new HashSet<int>();
+        foreach (var instruction in instructions)
         {
-            Console.WriteLine($"  挤出机 {kvp.Value}: {kvp.Key} (新增)");
+            usedExtruders.Add(instruction.ExtruderId);
         }
+        requiredExtruderCount = usedExtruders.Count;
+
+        // 检查是否需要更新颜色
+        needColorUpdate = newColorAssignments.Count > 0;
 
         return instructions;
     }
@@ -124,5 +144,46 @@ public class ExtruderManager
         }
 
         return newColors;
+    }
+
+    /// <summary>
+    /// 验证现有挤出机容量是否足够
+    /// </summary>
+    /// <param name="instructions">换色指令列表</param>
+    /// <param name="colorNameToHexMap">颜色名称到颜色代码的映射表</param>
+    /// <param name="settings">project_settings配置对象</param>
+    /// <exception cref="InjectionException">当挤出机数量不足时抛出异常</exception>
+    public void ValidateExtruderCapacity(
+        List<SwapInstruction> instructions,
+        Dictionary<string, string> colorNameToHexMap,
+        JObject settings)
+    {
+        var existingExtruderColors = GetExistingExtruderColors(settings);
+        int currentExtruderCount = existingExtruderColors.Count;
+
+        // 计算需要的颜色数量
+        var requiredColors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var instruction in instructions)
+        {
+            if (!colorNameToHexMap.TryGetValue(instruction.ColorName, out string? hexCode))
+            {
+                throw new InjectionException("COLOR_001",
+                    $"Color '{instruction.ColorName}' not found in materials.csv");
+            }
+            requiredColors.Add(hexCode);
+        }
+
+        int requiredExtruderCount = requiredColors.Count;
+
+        // 检查挤出机数量是否足够
+        if (currentExtruderCount < requiredExtruderCount)
+        {
+            throw new InjectionException("EXTRUDER_002",
+                $"现有材料数量不足以支持多色打印。\n" +
+                $"当前材料数量: {currentExtruderCount}\n" +
+                $"需要颜色数量: {requiredExtruderCount}\n" +
+                $"缺少 {requiredExtruderCount - currentExtruderCount} 个材料\n" +
+                $"请使用 Bambu Studio 添加足够的材料，然后重新运行此程序。");
+        }
     }
 }
