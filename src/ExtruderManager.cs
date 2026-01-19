@@ -42,6 +42,13 @@ public class ExtruderManager
             }
         }
 
+        // 删除挤出机1的映射（确保其他颜色不使用挤出机1，因为它将分配给起始颜色）
+        if (existingExtruderColors.Count > 0 && !string.IsNullOrEmpty(existingExtruderColors[0]))
+        {
+            string extruder1Color = existingExtruderColors[0];
+            colorToExtruderMap.Remove(extruder1Color);
+        }
+
         // 2. 创建可用挤出机池子（挤出机2开始，因为挤出机1固定给起始颜色）
         var availableExtruders = new Queue<int>();
         for (int i = 2; i <= existingExtruderColors.Count; i++)
@@ -49,7 +56,7 @@ public class ExtruderManager
             availableExtruders.Enqueue(i);
         }
 
-        // 3. 为新颜色分配挤出机的映射（不包括起始颜色）
+        // 3. 为新颜色分配挤出机的映射（包括起始颜色）
         var newColorAssignments = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         // 4. 处理起始颜色 - 固定分配到挤出机1
@@ -60,6 +67,28 @@ public class ExtruderManager
         }
         assignedBackgroundColor = backgroundHex;
         newColorAssignments[backgroundHex] = 1; // 起始颜色固定分配到挤出机1
+
+        // 如果起始颜色在现有配置中，需要调整
+        if (colorToExtruderMap.TryGetValue(backgroundHex, out int existingBgId))
+        {
+            // 如果起始颜色不在挤出机1，需要交换
+            if (existingBgId != 1)
+            {
+                // 起始颜色在挤出机 {existingBgId}
+                // 将起始颜色移到挤出机1
+                colorToExtruderMap[backgroundHex] = 1;
+
+                // 如果挤出机1有其他颜色，将它移到起始颜色原来的位置
+                if (existingExtruderColors.Count > 0 && !string.IsNullOrEmpty(existingExtruderColors[0]))
+                {
+                    string extruder1Color = existingExtruderColors[0];
+                    if (!string.Equals(extruder1Color, backgroundHex, StringComparison.OrdinalIgnoreCase))
+                    {
+                        colorToExtruderMap[extruder1Color] = existingBgId;
+                    }
+                }
+            }
+        }
 
         // 5. 为换色指令分配挤出机
         foreach (var instruction in instructions)
@@ -73,21 +102,47 @@ public class ExtruderManager
             instruction.ColorCode = hexCode;
 
             // 分配 ID
-            if (colorToExtruderMap.TryGetValue(hexCode, out int existingId))
+            if (newColorAssignments.TryGetValue(hexCode, out int assignedId))
             {
-                // 复用相同颜色的现有挤出机（不能是挤出机1，那是起始颜色专用的）
-                if (existingId == 1)
-                {
-                    // 如果现有配置中挤出机1已经是这个颜色，那就不用在指令中使用它
-                    // 因为起始颜色不需要生成换色指令
-                    Console.WriteLine($"  注意: 颜色 {hexCode} 在挤出机1（起始颜色），换色指令中不使用");
-                }
-                instruction.ExtruderId = existingId;
-            }
-            else if (newColorAssignments.TryGetValue(hexCode, out int assignedId))
-            {
-                // 使用已分配的挤出机（该颜色之前已分配过）
+                // 使用已分配的挤出机（包括起始颜色）
                 instruction.ExtruderId = assignedId;
+            }
+            else if (colorToExtruderMap.TryGetValue(hexCode, out int existingId))
+            {
+                // 复用相同颜色的现有挤出机
+                // 但如果是挤出机1且不是起始颜色，不能复用（挤出机1保留给起始颜色）
+                if (existingId == 1 && !string.Equals(hexCode, backgroundHex, StringComparison.OrdinalIgnoreCase))
+                {
+                    // 不复用挤出机1，进入下面的逻辑分配新挤出机
+                    if (availableExtruders.Count == 0)
+                    {
+                        throw new InjectionException("EXTRUDER_001",
+                            $"No available extruders left. Cannot assign extruder for color {hexCode}");
+                    }
+                    int nextExtruderId = availableExtruders.Dequeue();
+                    instruction.ExtruderId = nextExtruderId;
+                    newColorAssignments[hexCode] = nextExtruderId;
+                }
+                else
+                {
+                    instruction.ExtruderId = existingId;
+                    newColorAssignments[hexCode] = existingId;
+
+                    // 如果这个挤出机在可用池中，需要移除（避免重复分配）
+                    if (existingId > 1)
+                    {
+                        var tempQueue = new Queue<int>();
+                        while (availableExtruders.Count > 0)
+                        {
+                            int id = availableExtruders.Dequeue();
+                            if (id != existingId)
+                            {
+                                tempQueue.Enqueue(id);
+                            }
+                        }
+                        availableExtruders = tempQueue;
+                    }
+                }
             }
             else
             {
@@ -123,7 +178,27 @@ public class ExtruderManager
         requiredExtruderCount = usedExtruders.Count;
 
         // 检查是否需要更新颜色
-        needColorUpdate = newColorAssignments.Count > 0;
+        needColorUpdate = false;
+        foreach (var kvp in newColorAssignments)
+        {
+            string color = kvp.Key;
+            int extruderId = kvp.Value;
+
+            // 检查现有配置中这个挤出机是否已经是这个颜色
+            int arrayIndex = extruderId - 1;
+            if (arrayIndex < 0 || arrayIndex >= existingExtruderColors.Count)
+            {
+                needColorUpdate = true;
+                break;
+            }
+
+            string existingColor = existingExtruderColors[arrayIndex] ?? string.Empty;
+            if (!string.Equals(existingColor, color, StringComparison.OrdinalIgnoreCase))
+            {
+                needColorUpdate = true;
+                break;
+            }
+        }
 
         return instructions;
     }
