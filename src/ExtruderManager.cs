@@ -15,15 +15,19 @@ public class ExtruderManager
     /// <param name="instructions">换色指令列表</param>
     /// <param name="colorNameToHexMap">颜色名称到颜色代码的映射表</param>
     /// <param name="settings">project_settings配置对象</param>
+    /// <param name="backgroundColorName">起始颜色名称</param>
     /// <param name="requiredExtruderCount">输出参数：计算所需的挤出机数量</param>
     /// <param name="needColorUpdate">输出参数：是否需要更新颜色（用于判断是否需要更新配置）</param>
+    /// <param name="assignedBackgroundColor">输出参数：分配的起始颜色代码</param>
     /// <returns>分配后的指令列表</returns>
     public List<SwapInstruction> AssignExtruderIds(
         List<SwapInstruction> instructions,
         Dictionary<string, string> colorNameToHexMap,
         JObject settings,
+        string backgroundColorName,
         out int requiredExtruderCount,
-        out bool needColorUpdate)
+        out bool needColorUpdate,
+        out string assignedBackgroundColor)
     {
         // 获取现有挤出机颜色配置
         var existingExtruderColors = GetExistingExtruderColors(settings);
@@ -38,19 +42,29 @@ public class ExtruderManager
             }
         }
 
-        // 2. 创建可用挤出机池子（未使用的现有挤出机）
+        // 2. 创建可用挤出机池子（挤出机2开始，因为挤出机1固定给起始颜色）
         var availableExtruders = new Queue<int>();
-        for (int i = 1; i <= existingExtruderColors.Count; i++)
+        for (int i = 2; i <= existingExtruderColors.Count; i++)
         {
             availableExtruders.Enqueue(i);
         }
 
-        // 3. 为新颜色分配挤出机的映射
+        // 3. 为新颜色分配挤出机的映射（不包括起始颜色）
         var newColorAssignments = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
+        // 4. 处理起始颜色 - 固定分配到挤出机1
+        if (!colorNameToHexMap.TryGetValue(backgroundColorName, out string? backgroundHex))
+        {
+            throw new InjectionException("COLOR_001",
+                $"Background color '{backgroundColorName}' not found in materials.csv");
+        }
+        assignedBackgroundColor = backgroundHex;
+        newColorAssignments[backgroundHex] = 1; // 起始颜色固定分配到挤出机1
+
+        // 5. 为换色指令分配挤出机
         foreach (var instruction in instructions)
         {
-            // 4. 查找颜色代码
+            // 查找颜色代码
             if (!colorNameToHexMap.TryGetValue(instruction.ColorName, out string? hexCode))
             {
                 throw new InjectionException("COLOR_001",
@@ -58,10 +72,16 @@ public class ExtruderManager
             }
             instruction.ColorCode = hexCode;
 
-            // 5. 分配 ID
+            // 分配 ID
             if (colorToExtruderMap.TryGetValue(hexCode, out int existingId))
             {
-                // 复用相同颜色的现有挤出机
+                // 复用相同颜色的现有挤出机（不能是挤出机1，那是起始颜色专用的）
+                if (existingId == 1)
+                {
+                    // 如果现有配置中挤出机1已经是这个颜色，那就不用在指令中使用它
+                    // 因为起始颜色不需要生成换色指令
+                    Console.WriteLine($"  注意: 颜色 {hexCode} 在挤出机1（起始颜色），换色指令中不使用");
+                }
                 instruction.ExtruderId = existingId;
             }
             else if (newColorAssignments.TryGetValue(hexCode, out int assignedId))
@@ -85,6 +105,7 @@ public class ExtruderManager
         }
 
         Console.WriteLine($"挤出机分配结果:");
+        Console.WriteLine($"  挤出机 1: {assignedBackgroundColor} (起始颜色)");
         foreach (var instruction in instructions.GroupBy(i => i.ExtruderId))
         {
             var firstInst = instruction.First();
@@ -94,7 +115,7 @@ public class ExtruderManager
         }
 
         // 计算使用的挤出机数量
-        var usedExtruders = new HashSet<int>();
+        var usedExtruders = new HashSet<int> { 1 }; // 起始颜色使用挤出机1
         foreach (var instruction in instructions)
         {
             usedExtruders.Add(instruction.ExtruderId);
@@ -131,10 +152,17 @@ public class ExtruderManager
     /// <summary>
     /// 获取需要添加的新挤出机颜色映射
     /// </summary>
-    public Dictionary<int, string> GetNewExtruderColors(List<SwapInstruction> instructions)
+    /// <param name="instructions">换色指令列表</param>
+    /// <param name="backgroundColor">起始颜色代码</param>
+    /// <returns>挤出机颜色映射 {extruderId: colorCode}</returns>
+    public Dictionary<int, string> GetNewExtruderColors(List<SwapInstruction> instructions, string backgroundColor)
     {
         var newColors = new Dictionary<int, string>();
 
+        // 添加起始颜色到挤出机1
+        newColors[1] = backgroundColor;
+
+        // 添加换色指令中的颜色
         foreach (var instruction in instructions)
         {
             if (!newColors.ContainsKey(instruction.ExtruderId))
@@ -152,17 +180,33 @@ public class ExtruderManager
     /// <param name="instructions">换色指令列表</param>
     /// <param name="colorNameToHexMap">颜色名称到颜色代码的映射表</param>
     /// <param name="settings">project_settings配置对象</param>
+    /// <param name="backgroundColorName">起始颜色名称</param>
     /// <exception cref="InjectionException">当挤出机数量不足时抛出异常</exception>
     public void ValidateExtruderCapacity(
         List<SwapInstruction> instructions,
         Dictionary<string, string> colorNameToHexMap,
-        JObject settings)
+        JObject settings,
+        string backgroundColorName)
     {
         var existingExtruderColors = GetExistingExtruderColors(settings);
         int currentExtruderCount = existingExtruderColors.Count;
 
-        // 计算需要的颜色数量
+        // 计算需要的颜色数量（包括起始颜色）
         var requiredColors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // 添加起始颜色
+        if (!string.IsNullOrEmpty(backgroundColorName))
+        {
+            if (!colorNameToHexMap.TryGetValue(backgroundColorName, out string? backgroundHex))
+            {
+                throw new InjectionException("COLOR_001",
+                    $"Background color '{backgroundColorName}' not found in materials.csv");
+            }
+            requiredColors.Add(backgroundHex);
+            Console.WriteLine($"验证起始颜色: {backgroundColorName} -> {backgroundHex}");
+        }
+
+        // 添加换色指令中的颜色
         foreach (var instruction in instructions)
         {
             if (!colorNameToHexMap.TryGetValue(instruction.ColorName, out string? hexCode))

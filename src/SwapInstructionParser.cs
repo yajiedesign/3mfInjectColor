@@ -13,6 +13,16 @@ public class SwapInstructionParser
         RegexOptions.Compiled | RegexOptions.IgnoreCase
     );
 
+    private static readonly Regex StartWithRegex = new(
+        @"Start with\s+(?<color>.+?),",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase
+    );
+
+    /// <summary>
+    /// 背景颜色（起始颜色）
+    /// </summary>
+    public string BackgroundColor { get; private set; } = string.Empty;
+
     /// <summary>
     /// 解析swap_instructions.txt文件，返回换色指令列表
     /// </summary>
@@ -37,14 +47,24 @@ public class SwapInstructionParser
                 continue;
             }
 
-            var match = SwapInstructionRegex.Match(trimmedLine);
-            if (match.Success)
+            // 解析 "Start with..." 行获取起始颜色
+            var startMatch = StartWithRegex.Match(trimmedLine);
+            if (startMatch.Success)
+            {
+                BackgroundColor = startMatch.Groups["color"].Value.Trim();
+                Console.WriteLine($"检测到起始颜色: {BackgroundColor}");
+                continue;
+            }
+
+            // 解析 "At layer #X swap to Y" 换色指令
+            var swapMatch = SwapInstructionRegex.Match(trimmedLine);
+            if (swapMatch.Success)
             {
                 var instruction = new SwapInstruction
                 {
-                    LayerNumber = int.Parse(match.Groups["layer"].Value, CultureInfo.InvariantCulture),
-                    OriginalZ = double.Parse(match.Groups["z"].Value, CultureInfo.InvariantCulture),
-                    ColorName = match.Groups["color"].Value.Trim()
+                    LayerNumber = int.Parse(swapMatch.Groups["layer"].Value, CultureInfo.InvariantCulture),
+                    OriginalZ = double.Parse(swapMatch.Groups["z"].Value, CultureInfo.InvariantCulture),
+                    ColorName = swapMatch.Groups["color"].Value.Trim()
                 };
 
                 instructions.Add(instruction);
