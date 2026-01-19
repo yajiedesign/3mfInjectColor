@@ -8,24 +8,11 @@ namespace ThreeMFInjectColor;
 public class ProjectSettingsUpdater
 {
     /// <summary>
-    /// 更新挤出机颜色配置（不扩展材料数量）
+    /// 更新挤出机颜色配置
     /// </summary>
     /// <param name="settings">project_settings配置对象</param>
     /// <param name="extruderColors">挤出机颜色映射 {extruderId: colorCode}</param>
     public void UpdateExtruderColors(JObject settings, Dictionary<int, string> extruderColors)
-    {
-        Console.WriteLine("更新挤出机颜色配置...");
-
-        // 更新颜色数组
-        UpdateColorArrays(settings, extruderColors);
-
-        Console.WriteLine($"已更新 {extruderColors.Count} 个挤出机的颜色");
-    }
-
-    /// <summary>
-    /// 更新颜色数组
-    /// </summary>
-    private void UpdateColorArrays(JObject settings, Dictionary<int, string> extruderColors)
     {
         var colors = settings["filament_colour"] as JArray;
         var multiColors = settings["filament_multi_colour"] as JArray;
@@ -63,7 +50,9 @@ public class ProjectSettingsUpdater
             {
                 multiColors[index] = kvp.Value;
                 Console.WriteLine($"  挤出机 {kvp.Key}: {oldColor} -> {kvp.Value}");
-            } 
+            }
         }
+
+        Console.WriteLine($"已更新 {extruderColors.Count} 个挤出机的颜色");
     }
 }
