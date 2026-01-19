@@ -57,25 +57,7 @@ public class ThreeMFWriter
                 // 写入新的 custom_gcode_per_layer.xml
                 customGcodeXml.Save(newEntryStream);
                 Console.WriteLine($"  更新: {entry.FullName}");
-            }
-            else if (entry.FullName == ".rels")
-            {
-                // .rels 需要添加 custom_gcode_per_layer.xml 的关系
-                var content = new StreamReader(entry.Open()).ReadToEnd();
-                content = AddRelationship(content);
-                using var writer = new StreamWriter(newEntryStream);
-                writer.Write(content);
-                Console.WriteLine($"  更新: {entry.FullName}");
-            }
-            else if (entry.FullName.StartsWith("Metadata/") && entry.FullName.EndsWith(".rels"))
-            {
-                // Metadata/*.rels 需要添加 custom_gcode_per_layer.xml 的关系
-                var content = new StreamReader(entry.Open()).ReadToEnd();
-                content = AddRelationship(content);
-                using var writer = new StreamWriter(newEntryStream);
-                writer.Write(content);
-                Console.WriteLine($"  更新: {entry.FullName}");
-            }
+            } 
             else
             {
                 // 直接复制其他文件
@@ -84,7 +66,7 @@ public class ThreeMFWriter
         }
 
         // 检查是否需要添加 custom_gcode_per_layer.xml（如果源文件中没有）
-        if (!sourceArchive.Entries.Any(e => e.FullName == "Metadata/custom_gcode_per_layer.xml"))
+        if (sourceArchive.Entries.All(e => e.FullName != "Metadata/custom_gcode_per_layer.xml"))
         {
             var customGcodeEntry = destArchive.CreateEntry("Metadata/custom_gcode_per_layer.xml");
             using var customGcodeStream = customGcodeEntry.Open();
