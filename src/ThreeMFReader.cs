@@ -1,9 +1,8 @@
 using System.Globalization;
 using System.IO.Compression;
 using Newtonsoft.Json.Linq;
-using ThreeMFInjectColor.Models;
 
-namespace ThreeMFInjectColor.Readers;
+namespace ThreeMFInjectColor;
 
 /// <summary>
 /// 读取3MF文件，提取project_settings.config和层高配置

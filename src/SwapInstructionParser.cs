@@ -1,8 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using ThreeMFInjectColor.Models;
 
-namespace ThreeMFInjectColor.Parsers;
+namespace ThreeMFInjectColor;
 
 /// <summary>
 /// 解析swap_instructions.txt文件

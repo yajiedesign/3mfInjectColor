@@ -1,8 +1,7 @@
 using System.Globalization;
 using System.Xml.Linq;
-using ThreeMFInjectColor.Models;
 
-namespace ThreeMFInjectColor.Generators;
+namespace ThreeMFInjectColor;
 
 /// <summary>
 /// 自定义G代码生成器：生成custom_gcode_per_layer.xml

@@ -1,7 +1,6 @@
 using Newtonsoft.Json.Linq;
-using ThreeMFInjectColor.Models;
 
-namespace ThreeMFInjectColor.Managers;
+namespace ThreeMFInjectColor;
 
 /// <summary>
 /// 挤出机管理器：解析映射表，并为每个换色指令分配正确的Extruder ID

@@ -1,12 +1,9 @@
-using System.Globalization;
 using System.IO.Compression;
-using System.Text;
 using System.Xml.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using ThreeMFInjectColor.Models;
 
-namespace ThreeMFInjectColor.Writers;
+namespace ThreeMFInjectColor;
 
 /// <summary>
 /// 3MF文件写入器：输出新的3MF文件

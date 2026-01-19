@@ -1,6 +1,4 @@
-using System.Globalization;
-
-namespace ThreeMFInjectColor.Utilities;
+namespace ThreeMFInjectColor;
 
 /// <summary>
 /// 层高计算器

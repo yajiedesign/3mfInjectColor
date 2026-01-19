@@ -1,7 +1,6 @@
 using Newtonsoft.Json.Linq;
-using ThreeMFInjectColor.Models;
 
-namespace ThreeMFInjectColor.Updaters;
+namespace ThreeMFInjectColor;
 
 /// <summary>
 /// 配置更新器：安全地更新project_settings.config，确保所有相关数组长度一致

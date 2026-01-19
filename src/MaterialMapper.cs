@@ -1,7 +1,4 @@
-using System.Globalization;
-using ThreeMFInjectColor.Models;
-
-namespace ThreeMFInjectColor.Mappers;
+namespace ThreeMFInjectColor;
 
 /// <summary>
 /// 读取materials.csv，构建"品牌 - 颜色名"到"颜色代码"的映射表

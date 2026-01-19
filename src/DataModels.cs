@@ -1,6 +1,6 @@
 using Newtonsoft.Json.Linq;
 
-namespace ThreeMFInjectColor.Models;
+namespace ThreeMFInjectColor;
 
 /// <summary>
 /// 换色指令

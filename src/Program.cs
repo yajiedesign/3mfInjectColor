@@ -1,13 +1,4 @@
 using System.Globalization;
-using ThreeMFInjectColor.Generators;
-using ThreeMFInjectColor.Managers;
-using ThreeMFInjectColor.Mappers;
-using ThreeMFInjectColor.Models;
-using ThreeMFInjectColor.Parsers;
-using ThreeMFInjectColor.Readers;
-using ThreeMFInjectColor.Updaters;
-using ThreeMFInjectColor.Utilities;
-using ThreeMFInjectColor.Writers;
 
 namespace ThreeMFInjectColor;
 
