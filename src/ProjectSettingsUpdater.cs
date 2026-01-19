@@ -20,13 +20,13 @@ public class ProjectSettingsUpdater
         if (colors == null)
         {
             throw new InjectionException("SETTINGS_002",
-                "filament_colour array not found in project_settings.config");
+                "project_settings.config 中未找到 filament_colour 数组");
         }
 
         if (multiColors == null)
         {
             throw new InjectionException("SETTINGS_003",
-                "filament_multi_colour array not found in project_settings.config");
+                "project_settings.config 中未找到 filament_multi_colour 数组");
         }
 
         Console.WriteLine($"现有材料数量: {colors.Count}");
@@ -39,8 +39,8 @@ public class ProjectSettingsUpdater
             if (index < 0 || index >= colors.Count)
             {
                 throw new InjectionException("EXTRUDER_003",
-                    $"Extruder ID {kvp.Key} (index {index}) is out of range. " +
-                    $"Valid range: 1-{colors.Count}");
+                    $"挤出机 ID {kvp.Key} (索引 {index}) 超出范围。 " +
+                    $"有效范围: 1-{colors.Count}");
             }
 
             string oldColor = colors[index]?.ToString() ?? "(empty)";

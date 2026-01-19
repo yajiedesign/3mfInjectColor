@@ -28,7 +28,7 @@ public class SwapInstructionParser
         if (!File.Exists(filePath))
         {
             throw new InjectionException("INPUT_001",
-                $"swap_instructions.txt not found at: {filePath}");
+                $"未找到 swap_instructions.txt 文件: {filePath}");
         }
 
         var instructions = new List<SwapInstruction>();
@@ -77,7 +77,7 @@ public class SwapInstructionParser
         if (instructions.Count == 0)
         {
             throw new InjectionException("INPUT_002",
-                "No valid swap instructions found in swap_instructions.txt");
+                "swap_instructions.txt 中未找到有效的换色指令");
         }
 
         // 按层号排序

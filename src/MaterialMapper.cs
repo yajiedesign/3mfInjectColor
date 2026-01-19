@@ -15,7 +15,7 @@ public class MaterialMapper
         if (!File.Exists(filePath))
         {
             throw new InjectionException("INPUT_003",
-                $"materials.csv not found at: {filePath}");
+                $"未找到 materials.csv 文件: {filePath}");
         }
 
         var colorMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -26,7 +26,7 @@ public class MaterialMapper
         if (lines.Length < 2)
         {
             throw new InjectionException("INPUT_004",
-                "materials.csv is empty or contains only headers");
+                "materials.csv 文件为空或仅包含标题行");
         }
 
         // 从第二行开始解析数据
@@ -59,7 +59,7 @@ public class MaterialMapper
         if (colorMap.Count == 0)
         {
             throw new InjectionException("INPUT_004",
-                "No valid materials found in materials.csv");
+                "materials.csv 中未找到有效的材料信息");
         }
 
         return colorMap;

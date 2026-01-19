@@ -19,7 +19,7 @@ public class ThreeMFReader
         if (!File.Exists(threeMfPath))
         {
             throw new InjectionException("INPUT_005",
-                $"3MF file not found at: {threeMfPath}");
+                $"未找到 3MF 文件: {threeMfPath}");
         }
 
         using var fileStream = File.OpenRead(threeMfPath);
@@ -30,7 +30,7 @@ public class ThreeMFReader
         if (projectSettingsEntry == null)
         {
             throw new InjectionException("INPUT_006",
-                "project_settings.config not found in 3MF file");
+                "3MF 文件中未找到 project_settings.config");
         }
 
         using var projectSettingsStream = projectSettingsEntry.Open();

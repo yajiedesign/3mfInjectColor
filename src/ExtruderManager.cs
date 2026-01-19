@@ -26,7 +26,7 @@ public class ExtruderManager
         if (colorsArray == null)
         {
             throw new InjectionException("SETTINGS_001",
-                "filament_colour array not found in project_settings.config");
+                "project_settings.config 中未找到 filament_colour 数组");
         }
         int currentExtruderCount = colorsArray.Count;
 
@@ -40,7 +40,7 @@ public class ExtruderManager
             if (!colorNameToHexMap.TryGetValue(instruction.ColorName, out string? hexCode))
             {
                 throw new InjectionException("COLOR_001",
-                    $"Color '{instruction.ColorName}' not found in materials.csv");
+                    $"未在 materials.csv 中找到颜色: {instruction.ColorName}");
             }
             instruction.ColorCode = hexCode;
 
