@@ -19,9 +19,9 @@ public class SwapInstructionParser
     );
 
     /// <summary>
-    /// 背景颜色（起始颜色）
+    /// 是否包含起始层指令
     /// </summary>
-    public string BackgroundColor { get; private set; } = string.Empty;
+    public bool HasStartInstruction { get; private set; }
 
     /// <summary>
     /// 解析swap_instructions.txt文件，返回换色指令列表
@@ -51,8 +51,16 @@ public class SwapInstructionParser
             var startMatch = StartWithRegex.Match(trimmedLine);
             if (startMatch.Success)
             {
-                BackgroundColor = startMatch.Groups["color"].Value.Trim();
-                Console.WriteLine($"检测到起始颜色: {BackgroundColor}");
+                // 将起始颜色转换为 LayerNumber=1 的指令
+                var instruction = new SwapInstruction
+                {
+                    LayerNumber = 1,
+                    OriginalZ = 0, // 初始层Z高度
+                    ColorName = startMatch.Groups["color"].Value.Trim()
+                };
+                instructions.Add(instruction);
+                HasStartInstruction = true;
+                Console.WriteLine($"检测到起始层指令: {instruction.ColorName}");
                 continue;
             }
 

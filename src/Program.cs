@@ -59,20 +59,12 @@ class Program
             // 4. 分配挤出机ID
             var extruderManager = new ExtruderManager();
 
-            // 获取起始颜色
-            string backgroundColorName = swapInstructionParser.BackgroundColor;
-            if (string.IsNullOrEmpty(backgroundColorName))
-            {
-                throw new InjectionException("INPUT_003",
-                    "No background color (Start with...) found in swap_instructions.txt");
-            }
-
             extruderManager.ValidateExtruderCapacity(
-                instructions, colorNameToHexMap, metadata.ProjectSettings, backgroundColorName);
+                instructions, colorNameToHexMap, metadata.ProjectSettings);
 
             var assignedInstructions = extruderManager.AssignExtruderIds(
-                instructions, colorNameToHexMap, metadata.ProjectSettings, backgroundColorName,
-                out int requiredExtruderCount, out bool needColorUpdate, out string assignedBackgroundColor);
+                instructions, colorNameToHexMap, metadata.ProjectSettings,
+                out int requiredExtruderCount, out bool needColorUpdate);
             Console.WriteLine();
 
             // 5. 计算Z高度
@@ -103,7 +95,7 @@ class Program
 
             // 6. 更新配置文件
             var settingsUpdater = new ProjectSettingsUpdater();
-            var newExtruderColors = extruderManager.GetNewExtruderColors(assignedInstructions, assignedBackgroundColor);
+            var newExtruderColors = extruderManager.GetNewExtruderColors(assignedInstructions);
             if (newExtruderColors.Count > 0)
             {
                 settingsUpdater.UpdateExtruderColors(metadata.ProjectSettings, newExtruderColors);

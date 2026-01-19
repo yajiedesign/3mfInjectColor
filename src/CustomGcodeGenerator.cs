@@ -27,9 +27,17 @@ public class CustomGcodeGenerator
         plateInfo.SetAttributeValue("id", PlateId.ToString());
         plate.Add(plateInfo);
 
-        // 添加每一层的指令
+        // 添加每一层的指令（跳过起始层，LayerNumber=1）
+        int layerInstructionCount = 0;
         foreach (var instruction in instructions)
         {
+            // 跳过起始层（LayerNumber=1），不生成换色指令
+            if (instruction.LayerNumber == 1)
+            {
+                Console.WriteLine($"  跳过起始层（Layer 1），不生成换色指令");
+                continue;
+            }
+
             var layer = new XElement("layer");
             layer.SetAttributeValue("top_z", instruction.CalculatedZ.ToString("F6", CultureInfo.InvariantCulture));
             layer.SetAttributeValue("type", "2"); // type=2 表示换色
@@ -39,11 +47,12 @@ public class CustomGcodeGenerator
             layer.SetAttributeValue("gcode", "tool_change");
 
             plate.Add(layer);
+            layerInstructionCount++;
         }
 
         root.Add(plate);
 
-        Console.WriteLine($"XML生成完成，共 {instructions.Count} 条换色指令");
+        Console.WriteLine($"XML生成完成，共 {layerInstructionCount} 条换色指令");
 
         return new XDocument(
             new XDeclaration("1.0", "UTF-8", "yes"),
