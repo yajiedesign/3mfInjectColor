@@ -1,7 +1,7 @@
 # AutoForge 3MF Inject Color
 
-[![GitHub License](https://img.shields.io/github/license/yourusername/3mfInjectColor)](LICENSE)
-[![GitHub Release](https://img.shields.io/github/v/release/yourusername/3mfInjectColor)](https://github.com/yourusername/3mfInjectColor/releases)
+[![GitHub License](https://img.shields.io/github/license/yajiedesign/3mfInjectColor)](LICENSE)
+[![GitHub Release](https://img.shields.io/github/v/release/yajiedesign/3mfInjectColor)](https://github.com/yajiedesign/3mfInjectColor/releases)
 
 Read layer color swap information from AutoForge generated `swap_instructions.txt` file and inject it into Bambu Studio exported 3MF files, generating multi-color printing ready 3MF files.
 
