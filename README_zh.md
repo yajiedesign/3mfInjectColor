@@ -1,4 +1,4 @@
-# 3MF Inject Color
+# AutoForge 3MF Inject Color
 
 从 AutoForge 生成的 `swap_instructions.txt` 文件中读取层换色信息，注入到 Bambu Studio 导出的 3MF 文件中，生成支持多色打印的 3MF 文件。
 
