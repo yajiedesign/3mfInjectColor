@@ -1,42 +1,47 @@
 # 3MF Inject Color
 
-从 AutoForge 生成的 `swap_instructions.txt` 文件中读取层换色信息，注入到 Bambu Studio 导出的 3MF 文件中，生成支持多色打印的 3MF 文件。
+[![GitHub License](https://img.shields.io/github/license/yourusername/3mfInjectColor)](LICENSE)
+[![GitHub Release](https://img.shields.io/github/v/release/yourusername/3mfInjectColor)](https://github.com/yourusername/3mfInjectColor/releases)
 
-## 功能
+Read layer color swap information from AutoForge-generated `swap_instructions.txt` file and inject it into Bambu Studio exported 3MF files, generating multi-color printing ready 3MF files.
 
-- 解析 `swap_instructions.txt` 换色指令文件
-- 解析 `materials.csv` 材料映射文件
-- 从 3MF 文件中读取 `project_settings.config` 和层高配置
-- 按顺序分配挤出机 ID（从1开始）
-- 更新 `project_settings.config` 配置文件
-- 生成 `custom_gcode_per_layer.xml`
-- 输出支持多色打印的 3MF 文件
+[简体中文](README_zh.md) | English
 
-## 使用方法
+## Features
+
+- Parse `swap_instructions.txt` color swap instruction file
+- Parse `materials.csv` material mapping file
+- Read `project_settings.config` and layer height configuration from 3MF files
+- Sequential extruder ID assignment (starting from 1)
+- Update `project_settings.config` configuration file
+- Generate `custom_gcode_per_layer.xml`
+- Output multi-color printing ready 3MF files
+
+## Usage
 
 ```bash
-dotnet run -- <3MF文件> <swap_instructions.txt> <materials.csv> [输出文件]
+dotnet run -- <3MF file> <swap_instructions.txt> <materials.csv> [output file]
 ```
 
-### 示例
+### Examples
 
-使用示例文件运行：
+Run with example files:
 
 ```bash
 dotnet run -- example/final_model.3mf example/swap_instructions.txt example/materials.csv
 ```
 
-指定输出文件：
+Specify output file:
 
 ```bash
 dotnet run -- example/final_model.3mf example/swap_instructions.txt example/materials.csv output.3mf
 ```
 
-## 文件格式
+## File Formats
 
 ### swap_instructions.txt
 
-换色指令文件格式：
+AutoForge generated color swap instruction file format:
 
 ```
 At layer #2 (0.28mm) swap to BambuLab Basic - Pink
@@ -45,7 +50,7 @@ At layer #6 (0.44mm) swap to BambuLab Basic - Blue
 
 ### materials.csv
 
-材料映射文件格式：
+Material mapping file format (same as AutoForge material settings):
 
 ```csv
 Brand, Name, Color, TD, Owned
@@ -53,41 +58,105 @@ BambuLab Basic, Pink, #f55a74, 8.1, false
 BambuLab Basic, Blue, #000e5b, 3.8, false
 ```
 
-## 依赖项
+## Build and Run
 
-- .NET 9.0
-- Newtonsoft.Json
-- CsvHelper（项目代码已改用手动解析）
-
-## 构建和运行
-
-### 构建项目
+### Build Project
 
 ```bash
 dotnet build
 ```
 
-### 运行项目
+### Run Project
 
 ```bash
-dotnet run -- <参数>
+dotnet run -- <parameters>
 ```
 
-### 发布单文件可执行程序
+### Publish Single File Executable
 
 ```bash
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-## 技术特性
+## Technical Features
 
-- **顺序挤出机分配**：按颜色出现顺序依次分配挤出机 ID（从1开始）
-- **配置安全更新**：同步更新 `filament_colour` 和 `filament_multi_colour` 数组，保持配置一致性
-- **层高自动计算**：从 `project_settings.config` 读取层高配置，精确计算换色 Z 高度
-- **起始层智能处理**：自动识别起始层颜色，不生成换色指令
-- **中文错误提示**：所有错误信息均为中文，易于理解
-- **最大支持**：支持最多 16 色打印
+- **Sequential Extruder Assignment**: Assign extruder IDs sequentially based on color appearance order (starting from 1)
+- **Safe Configuration Update**: Synchronously update `filament_colour` and `filament_multi_colour` arrays to maintain configuration consistency
+- **Automatic Layer Height Calculation**: Read layer height configuration from `project_settings.config` for precise color swap Z-height calculation
+- **Smart Start Layer Handling**: Automatically detect start layer color without generating swap instruction
+- **Chinese Error Messages**: All error messages are in Chinese for easy understanding
+- **Maximum Support**: Supports up to 16-color printing
 
-## 许可证
+## Requirements
 
-本项目代码可根据需要自由使用和修改。
+- .NET 9.0
+- Windows x64
+- Bambu Studio (for source 3MF files)
+
+## Project Structure
+
+```
+3mfInjectColor/
+├── src/
+│   ├── Program.cs                      # Main entry point
+│   ├── SwapInstructionParser.cs        # Parse swap instructions
+│   ├── MaterialMapper.cs               # Parse material mapping
+│   ├── ExtruderManager.cs              # Extruder management and assignment
+│   ├── ProjectSettingsUpdater.cs       # Update project settings
+│   ├── CustomGcodeGenerator.cs         # Generate custom G-code XML
+│   ├── ThreeMFReader.cs                # Read 3MF files
+│   ├── ThreeMFWriter.cs                # Write 3MF files
+│   ├── LayerHeightCalculator.cs        # Calculate layer heights
+│   └── DataModels.cs                   # Data models
+├── arc/
+│   └── 软件设计文档.md                 # Software design documentation (Chinese)
+├── example/                            # Example files
+├── README.md                           # This file
+└── README_zh.md                        # Chinese documentation
+```
+
+## Workflow
+
+```
+swap_instructions.txt ──► SwapInstructionParser ──► SwapInstructions[]
+                                                              │
+materials.csv ─────────────► MaterialMapper ──────────────────┼
+                                                              │
+3MF file ────────────────► ThreeMFReader ────────────────────┼
+                                                              ▼
+                                                      ExtruderManager
+                                                              │
+                              ┌───────────────────────────────┴───────────────────────────────┐
+                              ▼                                                                   ▼
+                    ProjectSettingsUpdater                                        CustomGcodeGenerator
+                              │                                                                   │
+                              ▼                                                                   ▼
+                    Updated project_settings                                   custom_gcode_per_layer.xml
+                              │                                                                   │
+                              └───────────────────────────────┬───────────────────────────────┘
+                                                              ▼
+                                                         ThreeMFWriter
+                                                              │
+                                                              ▼
+                                                        Output 3MF file
+```
+
+## License
+
+MIT License - see [LICENSE](LICENSE) for details.
+
+## Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+## Acknowledgments
+
+- [AutoForge](https://github.com/Autodesk/AutoForge) - For generating color swap instructions
+- [Bambu Studio](https://bambulab.com/en/download) - For 3D printing and 3MF file generation
+- [3MF Consortium](https://3mf.io/) - For 3D Manufacturing File Format specification
+
+## Version
+
+Current version: v1.0
+
+See [CHANGELOG.md](CHANGELOG.md) for version history and changes.
